@@ -33,6 +33,9 @@ function run(args, {timeout=120000, maxOutput=2_000_000, signal}={}) {
     child.stderr.on('data', chunk => {
       console.error('[yt-dlp]', chunk.toString());
     });
+    child.on('error', error => {
+      console.error('yt-dlp process error:', error);
+    });
     let stdout = '', stderr = '', settled = false;
     const finish = (error, value) => { if(settled) return; settled=true; clearTimeout(timer); error ? reject(error) : resolve(value); };
     const timer = setTimeout(() => {child.kill('SIGKILL'); finish(Object.assign(new Error('Media processing timed out'),{status:504}));}, timeout);
