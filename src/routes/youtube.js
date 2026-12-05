@@ -30,6 +30,9 @@ function videoId(raw) {
 function run(args, {timeout=120000, maxOutput=2_000_000, signal}={}) {
   return new Promise((resolve, reject) => {
     const child = spawn('yt-dlp', ['--ignore-config', '--no-playlist', '--no-warnings', ...args], {stdio:['ignore','pipe','pipe'], signal});
+    child.stderr.on('data', chunk => {
+      console.error('[yt-dlp]', chunk.toString());
+    });
     let stdout = '', stderr = '', settled = false;
     const finish = (error, value) => { if(settled) return; settled=true; clearTimeout(timer); error ? reject(error) : resolve(value); };
     const timer = setTimeout(() => {child.kill('SIGKILL'); finish(Object.assign(new Error('Media processing timed out'),{status:504}));}, timeout);
