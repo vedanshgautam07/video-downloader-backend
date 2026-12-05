@@ -1,15 +1,13 @@
-# Authorized direct-media downloader starter
+# YouTube yt-dlp + FFmpeg integration (authorized use only)
 
-This is a separate safe starter, not a drop-in patch for existing YouTube metadata routes. Keep your existing YouTube metadata provider if you need it; merge routes carefully. It **does not** extract MP4s from YouTube, Instagram, Facebook, X, Threads, or Snapchat.
+This is an ADD-ON to the existing `video-downloader-authorized` Node.js project, not a replacement. It does not bypass DRM, logins, or anti-bot controls, and availability is not guaranteed. Respect platform terms and content permissions.
 
-Node.js 20+ required (native fetch). Deploy to Render with build `npm install`, start `npm start` and health `/health`.
+1. Copy `src/routes/youtube.js` into the existing repository.
+2. In `app.js`, add `import youtube from './src/routes/youtube.js';` with imports, and add `app.use('/api/youtube', youtube);` after `app.use(express.json(...))` and before the error handler.
+3. Add `app.set('trust proxy', 1);` immediately after `const app = express();` if missing.
+4. Add `Dockerfile` to repository root. Add `.dockerignore` excluding `node_modules`, `.env`, `.git`, and downloaded media.
+5. In Render, deploy as a **Docker** web service (existing Node runtime services may need a new Docker service). Use the Dockerfile. Render plan needs sufficient CPU, RAM, temporary storage, and request timeouts for transcoding. Do not expose this unprotected in production; add auth and per-user quotas.
+6. POST `/api/youtube/inspect` with JSON `{"url":"https://www.youtube.com/watch?v=VIDEO_ID"}`. GET `/api/youtube/download?url=ENCODED_URL&quality=720` for authorized video. Download may fail on some videos or formats.
+7. Flutter can use `Dio().download(Uri.parse('$base/api/youtube/download').replace(queryParameters:{'url': videoUrl,'quality':'720'}).toString(), savePath, onReceiveProgress: ...)` on Android/iOS. Do not replace existing Flutter files; add the YouTube-specific endpoint separately.
 
-Render environment variables:
-- `ALLOWED_MEDIA_HOSTS=media.your-own-domain.com` (exact HTTPS hostnames, comma-separated; only servers you control or are authorized to proxy)
-- `CORS_ORIGIN=https://your-flutter-web-site.example` (comma-separated origins; for Hoppscotch testing include `https://hoppscotch.io`)
-
-Test with an authorized HTTPS video URL from an allowed host:
-- POST `/api/media/inspect` with `Content-Type: application/json`, body `{"url":"https://media.your-own-domain.com/sample.mp4"}`.
-- GET `/api/media/download?url=ENCODED_HTTPS_VIDEO_URL` (streaming progress is measured client-side).
-
-Notes: `/inspect` requires the upstream media host to support HEAD; `/download` supports GET. Source quality is reported only; 360p/720p/1080p selection requires actual separate authorized renditions and a provider-specific integration. No FFmpeg conversion included. The server performs host allowlisting, public DNS check, HTTPS-only enforcement and blocks redirects, but a hardened production proxy must also pin verified DNS resolutions to prevent DNS rebinding, impose bandwidth/file-size/concurrency limits, authenticate users, and use egress restrictions. Do not expose this starter as a public unrestricted proxy. Render files are ephemeral; streamed files are not stored on the server.
+Security/operations: server-side yt-dlp processes can be resource intensive. Current implementation limits concurrency to one and output to 250MB after conversion. Production use needs authentication, stronger quotas, job queues, timeouts, and storage cleanup. This is a starter, not a guaranteed all-public-video downloader. Avoid using it for copyrighted content without permission.
