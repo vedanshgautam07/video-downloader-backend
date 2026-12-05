@@ -20,7 +20,13 @@ const providers = {
 
 router.post('/inspect', async (req, res, next) => {
   try {
-    const rawUrl = req.body?.url;
+    const rawUrl = req.body?.url?.trim();
+      if (!rawUrl) {
+        return res.status(400).json({
+        error: 'Video URL missing',
+        message: 'Send JSON body with a url field'
+      });
+    }
     validateHttpUrl(rawUrl);
     const platform = detectPlatform(rawUrl);
     if (platform === 'direct') {
@@ -37,7 +43,13 @@ router.post('/inspect', async (req, res, next) => {
 
 router.post('/download', async (req, res, next) => {
   try {
-    const rawUrl = req.body?.url;
+   const rawUrl = req.body?.url?.trim();
+   if (!rawUrl) {
+      return res.status(400).json({
+      error: 'Video URL missing',
+      message: 'Send JSON body with a url field'
+    });
+  }
     validateHttpUrl(rawUrl);
     const platform = detectPlatform(rawUrl);
     if (platform !== 'direct') {
