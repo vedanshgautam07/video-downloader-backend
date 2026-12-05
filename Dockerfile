@@ -14,6 +14,8 @@ WORKDIR /app
 
 COPY package*.json ./
 
+RUN yt-dlp --version && ffmpeg -version
+
 RUN npm ci --omit=dev
 
 COPY . .
